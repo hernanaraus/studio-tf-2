@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Live — Studio TF 2.0</title>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Chakra+Petch:wght@600;700&family=Oswald:wght@600;700&family=Rajdhani:wght@600;700&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -34,8 +35,9 @@
 
     #scoreboardRoot {
       position: absolute;
-      left: 14%;
-      top: 76%;
+      left: 50%;
+      top: 84%;
+      transform: translateX(-50%);
       display: none;
       align-items: center;
       z-index: 20;
@@ -48,7 +50,7 @@
     .sb-wrap {
       display: inline-flex;
       align-items: center;
-      transform-origin: top left;
+      transform-origin: center bottom;
     }
 
     .sb-wing {
@@ -56,7 +58,7 @@
       display: flex;
       align-items: center;
       height: 56px;
-      min-width: 175px;
+      min-width: 185px;
       padding: 0 12px;
       gap: 8px;
       overflow: hidden;
@@ -73,6 +75,17 @@
       border-radius: 0;
     }
 
+    .sb-team-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      position: relative;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
     .sb-scores {
       position: relative;
       display: flex;
@@ -86,6 +99,13 @@
       z-index: 2;
     }
 
+    .sb-score-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .sb-score-num {
       position: relative;
       display: inline-flex;
@@ -96,6 +116,52 @@
       font-variant-numeric: tabular-nums;
       padding: 2px 4px;
       border-radius: 6px;
+    }
+
+    .sb-pts-badge {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      background: rgba(12, 13, 16, 0.94);
+      border: 1.5px solid var(--accent, #e3b857);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 7px;
+      border-radius: 5px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    @keyframes ptsTagPop {
+      0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(6px) scale(0.8);
+        box-shadow: 0 0 0 rgba(227, 184, 87, 0);
+      }
+      20% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-2px) scale(1.12);
+        box-shadow: 0 0 16px var(--accent, #e3b857);
+      }
+      75% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-4px) scale(1);
+        box-shadow: 0 0 10px rgba(227, 184, 87, 0.5);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-10px) scale(0.92);
+        box-shadow: 0 0 0 rgba(227, 184, 87, 0);
+      }
+    }
+
+    .sb-pts-badge.is-shown {
+      animation: ptsTagPop 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes scoreBurst23 {
@@ -150,11 +216,10 @@
       line-height: 1.25;
     }
 
-    /* Logo Tiempo Fuera esquina inferior izquierda: mismo tamaño que logo competencia y nivelado al marcador */
     #tfCornerBrand {
       position: absolute;
-    right: 36px;
-      top: 76%;
+      left: 36px;
+      top: 84%;
       display: none;
       align-items: center;
       justify-content: center;
@@ -165,9 +230,9 @@
       display: flex;
     }
     #tfCornerBrand img {
-      height: 92px;
+      height: 106px;
       width: auto;
-      max-width: 260px;
+      max-width: 300px;
       object-fit: contain;
       display: block;
     }
@@ -178,24 +243,25 @@
       z-index: 30;
       display: none;
       align-items: center;
-      gap: 10px;
-      padding: 7px 15px;
-      border-radius: 8px;
+      gap: 12px;
+      padding: 9px 18px;
+      border-radius: 9px;
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 22px;
+      font-size: 28px;
       font-weight: 800;
-      color: #fff;
-      background: rgba(14, 16, 22, 0.9);
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: rgba(36, 39, 46, 0.82);
       border: 1.5px solid var(--accent, #e3b857);
-      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
     }
     #socialBanner.left { left: 36px; }
     #socialBanner.right { right: 36px; }
     #socialBanner.is-shown { display: inline-flex; }
     #socialBanner .sb-net-icon {
-      width: 24px;
-      height: 24px;
-      flex: 0 0 24px;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -229,6 +295,9 @@
     import { db, DB_PATH, ref, onValue } from "./js/firebase.js";
 
     const DEFAULT_TF_LOGO = "./nuevo logo tiempo fuera BLANCO 50.png";
+    const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+    const CANAL_BASE = "tiempofuera/marcador/tf_canal_secreto_9981";
+
     const liveStage = document.getElementById("liveStage");
     const rootEl = document.getElementById("scoreboardRoot");
     const mountEl = document.getElementById("sbMount");
@@ -242,6 +311,9 @@
       ig: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#ff5e99;"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none"/></svg>`,
       yt: `<svg viewBox="0 0 24 24" fill="currentColor" style="color:#ff2e2e;"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29.4 29.4 0 0 0 2 12a29.4 29.4 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29.4 29.4 0 0 0 22 12a29.4 29.4 0 0 0-.4-4.8zM10 15.2V8.8l5.4 3.2-5.4 3.2z"/></svg>`
     };
+
+    let latestFirebaseMod = null;
+    let latestMqttScoreSight = {};
 
     let prevPts1 = null;
     let prevPts2 = null;
@@ -295,30 +367,53 @@
 
     function readEffective(mod, field, altKeys = []) {
       const src = mod?.config?.sources?.[field] || "manual";
+      if (src === "scoresight") {
+        for (const k of [field, ...altKeys]) {
+          const mv = latestMqttScoreSight?.[k];
+          if (mv !== undefined && mv !== null && String(mv).trim() !== "") return mv;
+        }
+        const fbSs = mod?.feeds?.scoresight || {};
+        for (const k of [field, ...altKeys]) {
+          if (fbSs[k] !== undefined && fbSs[k] !== null && String(fbSs[k]).trim() !== "") return fbSs[k];
+        }
+        const liveD = mod?.liveData || {};
+        for (const k of [field, ...altKeys]) {
+          if (liveD[k] !== undefined && liveD[k] !== null && String(liveD[k]).trim() !== "") return liveD[k];
+        }
+        return undefined;
+      }
+
       const bucket = (mod?.feeds && mod.feeds[src]) || {};
       for (const k of [field, ...altKeys]) {
-        if (bucket[k] !== undefined && bucket[k] !== null && bucket[k] !== "") {
+        if (bucket[k] !== undefined && bucket[k] !== null && String(bucket[k]).trim() !== "") {
           return bucket[k];
         }
       }
       return (mod?.feeds?.manual || {})[field];
     }
 
-    function triggerBurst(elId) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.classList.remove("is-burst");
-      void el.offsetWidth;
-      el.classList.add("is-burst");
-      setTimeout(() => el.classList.remove("is-burst"), 900);
+    function triggerBurstAndTag(numId, tagId, diff) {
+      const el = document.getElementById(numId);
+      const tag = document.getElementById(tagId);
+      if (el) {
+        el.classList.remove("is-burst");
+        void el.offsetWidth;
+        el.classList.add("is-burst");
+        setTimeout(() => el.classList.remove("is-burst"), 900);
+      }
+      if (tag) {
+        tag.textContent = `+${diff}`;
+        tag.classList.remove("is-shown");
+        void tag.offsetWidth;
+        tag.classList.add("is-shown");
+        setTimeout(() => tag.classList.remove("is-shown"), 1300);
+      }
     }
 
     function applySocialText(network) {
       const isYt = network === "yt";
       socialIconEl.innerHTML = isYt ? SOCIAL_ICONS.yt : SOCIAL_ICONS.ig;
-      socialHandleEl.textContent = isYt
-        ? "· @tiempofuera_cl"
-        : "· @tiempofuera_cl";
+      socialHandleEl.textContent = "@tiempofuera_cl";
       socialEl.classList.add("is-shown");
     }
 
@@ -346,30 +441,43 @@
       }, sec * 1000);
     }
 
+    function equalizeTeamWings() {
+      const wings = [...mountEl.querySelectorAll(".sb-wing")];
+      if (wings.length !== 2) return;
+      wings.forEach((w) => { w.style.minWidth = "185px"; });
+      const maxW = Math.max(185, ...wings.map((w) => w.scrollWidth));
+      wings.forEach((w) => { w.style.minWidth = `${maxW}px`; });
+    }
+
     function render(mod) {
-      const cfg = mod?.config || {};
+      if (!mod) return;
+      const cfg = mod.config || {};
       const accent = cfg.accentColor || "#e3b857";
       document.documentElement.style.setProperty("--accent", accent);
 
-      const showBoard = Boolean(mod?.on);
+      const showBoard = Boolean(mod.on);
       rootEl.classList.toggle("is-visible", showBoard);
 
       const ligaSize = Number(cfg.ligaSize) || 92;
-      const posX = mod?.pos?.x ?? cfg.posX ?? 14;
-      const posY = mod?.pos?.y ?? cfg.posY ?? 76;
-      const scale = Number(cfg.boardScale) || 1.0;
+      const tfLogoHeight = Math.round(ligaSize * 1.15);
 
-      rootEl.style.left = `${posX}%`;
-      rootEl.style.top = `${posY}%`;
+      const hasCustomPos = Boolean(mod.pos && typeof mod.pos.x === "number" && typeof mod.pos.y === "number");
+      if (hasCustomPos) {
+        rootEl.style.left = `${mod.pos.x}%`;
+        rootEl.style.top = `${mod.pos.y}%`;
+        rootEl.style.transform = "none";
+      } else {
+        rootEl.style.left = "50%";
+        rootEl.style.top = "84%";
+        rootEl.style.transform = "translateX(-50%)";
+      }
 
-      // Logo TF esquina inferior izquierda: mismo tamaño que el logo de competencia y nivelado al marcador
       const showBrand = cfg.showBrandCorner !== false && showBoard;
       brandEl.classList.toggle("is-visible", showBrand);
-      brandEl.style.top = `${posY}%`;
+      brandEl.style.top = hasCustomPos ? `${mod.pos.y}%` : "84%";
       brandImg.src = cfg.brandLogoUrl || DEFAULT_TF_LOGO;
-      brandImg.style.height = `${ligaSize}px`;
+      brandImg.style.height = `${tfLogoHeight}px`;
 
-      // RRSS en bucle según configuración del estudio
       socialEl.classList.remove("left", "right");
       socialEl.classList.add(cfg.socialPosition === "top-right" ? "right" : "left");
 
@@ -405,6 +513,7 @@
       const scoreBoxSize = Number(cfg.scoreBoxSize) || 48;
       const clockFontSize = Number(cfg.clockFontSize) || 32;
       const teamLogoSize = Number(cfg.teamLogoSize) || 44;
+      const scale = Number(cfg.boardScale) || 1.0;
 
       const stripe1 = lum(bg1) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
       const stripe2 = lum(bg2) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
@@ -436,7 +545,7 @@
           <div class="sb-wing l" style="background:linear-gradient(90deg,${shade(bg1, -0.14)} 0%,${bg1} 45%,${shade(bg1, 0.2)} 100%);">
             <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(-45deg,${stripe1} 0px,${stripe1} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
             ${cfg.logo1 ? `<img src="${cfg.logo1}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
-            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
+            <div class="sb-team-col">
               <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx1};line-height:1;">${cfg.name1 || "LOCAL"}</span>
               <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f1)}</div>
             </div>
@@ -444,16 +553,22 @@
 
           <div class="sb-scores" style="background:linear-gradient(180deg,${shade(scoreBg, 0.14)} 0%,${scoreBg} 55%,${shade(scoreBg, -0.18)} 100%);">
             ${topBadgeHtml}
-            <span id="livePts1" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
+            <div class="sb-score-slot">
+              <span id="liveTag1" class="sb-pts-badge"></span>
+              <span id="livePts1" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
+            </div>
             <span style="font-size:${Math.round(scoreBoxSize * 0.6)}px;font-weight:800;color:${accent};">-</span>
-            <span id="livePts2" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
+            <div class="sb-score-slot">
+              <span id="liveTag2" class="sb-pts-badge"></span>
+              <span id="livePts2" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
+            </div>
             ${shotHtml}
           </div>
 
           <div class="sb-wing r" style="background:linear-gradient(270deg,${shade(bg2, -0.14)} 0%,${bg2} 45%,${shade(bg2, 0.2)} 100%);">
             <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,${stripe2} 0px,${stripe2} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
             ${cfg.logo2 ? `<img src="${cfg.logo2}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
-            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
+            <div class="sb-team-col">
               <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx2};line-height:1;">${cfg.name2 || "VISITA"}</span>
               <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f2)}</div>
             </div>
@@ -466,13 +581,15 @@
         </div>
       `;
 
+      equalizeTeamWings();
+
       if (prevPts1 !== null) {
         const diff1 = pts1 - prevPts1;
-        if (diff1 === 2 || diff1 === 3) triggerBurst("livePts1");
+        if (diff1 === 2 || diff1 === 3) triggerBurstAndTag("livePts1", "liveTag1", diff1);
       }
       if (prevPts2 !== null) {
         const diff2 = pts2 - prevPts2;
-        if (diff2 === 2 || diff2 === 3) triggerBurst("livePts2");
+        if (diff2 === 2 || diff2 === 3) triggerBurstAndTag("livePts2", "liveTag2", diff2);
       }
       prevPts1 = pts1;
       prevPts2 = pts2;
@@ -480,8 +597,25 @@
 
     onValue(ref(db, `${DB_PATH}/modules/marcadores`), (snap) => {
       if (!snap.exists()) return;
-      render(snap.val());
+      latestFirebaseMod = snap.val();
+      render(latestFirebaseMod);
     });
+
+    if (window.mqtt) {
+      const mqttClient = window.mqtt.connect(BROKER_URL, { reconnectPeriod: 1500 });
+      mqttClient.on("connect", () => {
+        mqttClient.subscribe(`${CANAL_BASE}/vivo`);
+      });
+      mqttClient.on("message", (_topic, payload) => {
+        try {
+          const data = JSON.parse(payload.toString());
+          if (data && typeof data === "object") {
+            latestMqttScoreSight = data;
+            if (latestFirebaseMod) render(latestFirebaseMod);
+          }
+        } catch (_e) {}
+      });
+    }
   </script>
 </body>
 </html>
