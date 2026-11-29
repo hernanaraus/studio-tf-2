@@ -214,6 +214,7 @@
       font-weight: 800;
       padding: 0 6px;
       line-height: 1.25;
+      z-index: 6;
     }
 
     #tfCornerBrand {
@@ -365,26 +366,47 @@
       return n <= 4 ? `Q${n}` : `OT${n - 4}`;
     }
 
+    function normalizeMqttPayload(rawObj) {
+      const out = Object.assign({}, rawObj);
+      Object.keys(rawObj || {}).forEach((k) => {
+        const clean = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (clean && out[clean] === undefined) {
+          out[clean] = rawObj[k];
+        }
+        if (clean === "shotclock" || clean === "shot" || clean === "24s" || clean === "shot_clock") {
+          out.shotclock = rawObj[k];
+        }
+      });
+      return out;
+    }
+
     function readEffective(mod, field, altKeys = []) {
       const src = mod?.config?.sources?.[field] || "manual";
+      const keys = [
+        field,
+        ...altKeys,
+        field.toLowerCase().replace(/[^a-z0-9]/g, ""),
+        ...altKeys.map((k) => k.toLowerCase().replace(/[^a-z0-9]/g, ""))
+      ];
+
       if (src === "scoresight") {
-        for (const k of [field, ...altKeys]) {
+        for (const k of keys) {
           const mv = latestMqttScoreSight?.[k];
           if (mv !== undefined && mv !== null && String(mv).trim() !== "") return mv;
         }
         const fbSs = mod?.feeds?.scoresight || {};
-        for (const k of [field, ...altKeys]) {
+        for (const k of keys) {
           if (fbSs[k] !== undefined && fbSs[k] !== null && String(fbSs[k]).trim() !== "") return fbSs[k];
         }
         const liveD = mod?.liveData || {};
-        for (const k of [field, ...altKeys]) {
+        for (const k of keys) {
           if (liveD[k] !== undefined && liveD[k] !== null && String(liveD[k]).trim() !== "") return liveD[k];
         }
         return undefined;
       }
 
       const bucket = (mod?.feeds && mod.feeds[src]) || {};
-      for (const k of [field, ...altKeys]) {
+      for (const k of keys) {
         if (bucket[k] !== undefined && bucket[k] !== null && String(bucket[k]).trim() !== "") {
           return bucket[k];
         }
@@ -495,7 +517,8 @@
       const f2 = parseInt(readEffective(mod, "fouls_2", ["fouls2"]) ?? 0, 10) || 0;
       const timer = readEffective(mod, "timer") ?? "10:00";
       const period = formatPeriodFiba(readEffective(mod, "period", ["moment"]) ?? 1);
-      const shotClock = readEffective(mod, "shotclock", ["shot_clock", "shot"]) ?? "24";
+      const rawShot = readEffective(mod, "shotclock", ["shot_clock", "shot", "Shot Clock", "shot clock", "24s"]);
+      const shotClock = (rawShot !== undefined && rawShot !== null && String(rawShot).trim() !== "") ? String(rawShot).trim() : "24";
 
       const bg1 = cfg.bg1Color || "#1c1e24";
       const bg2 = cfg.bg2Color || "#1c1e24";
@@ -610,7 +633,7 @@
         try {
           const data = JSON.parse(payload.toString());
           if (data && typeof data === "object") {
-            latestMqttScoreSight = data;
+            latestMqttScoreSight = normalizeMqttPayload(data);
             if (latestFirebaseMod) render(latestFirebaseMod);
           }
         } catch (_e) {}
