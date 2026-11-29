@@ -3,410 +3,346 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live — Studio TF 2.0</title>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Chakra+Petch:wght@600;700&family=Oswald:wght@600;700&family=Rajdhani:wght@600;700&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+  <title>Studio TF 2.0 — Acceso</title>
+  <link rel="stylesheet" href="css/base.css">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 1920px;
-      height: 1080px;
-      overflow: hidden;
-      background: transparent;
-      user-select: none;
-    }
-
-    #liveStage {
-      position: relative;
-      width: 1920px;
-      height: 1080px;
-      overflow: hidden;
-    }
-
-    #scoreboardRoot {
-      position: absolute;
-      left: 14%;
-      top: 76%;
-      display: none;
-      align-items: center;
-      z-index: 20;
-      font-family: 'Barlow Condensed', sans-serif;
-    }
-    #scoreboardRoot.is-visible {
-      display: inline-flex;
-    }
-
-    .sb-wrap {
-      display: inline-flex;
-      align-items: center;
-      transform-origin: top left;
-    }
-
-    .sb-wing {
-      position: relative;
+    .brand-row {
       display: flex;
       align-items: center;
-      height: 56px;
-      min-width: 175px;
-      padding: 0 12px;
-      gap: 8px;
-      overflow: hidden;
-      border-top: 1.5px solid var(--accent, #e3b857);
-      border-bottom: 2px solid var(--accent, #e3b857);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 20px rgba(0,0,0,0.45);
+      justify-content: center;
+      gap: 14px;
     }
-    .sb-wing.l {
-      border-left: 1.5px solid var(--accent, #e3b857);
-      border-radius: 9px 0 0 9px;
-    }
-    .sb-wing.r {
-      flex-direction: row-reverse;
-      border-radius: 0;
-    }
-
-    .sb-scores {
-      position: relative;
-      display: flex;
-      align-items: center;
-      height: 64px;
-      padding: 0 12px;
-      gap: 6px;
-      border: 2px solid var(--accent, #e3b857);
-      border-radius: 8px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px rgba(0,0,0,0.55);
-      z-index: 2;
-    }
-
-    .sb-score-num {
-      position: relative;
+    .brand-logo-halo {
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 62%, rgba(255, 255, 255, 0) 100%);
+      box-shadow: 0 0 22px 6px rgba(255, 255, 255, 0.45);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      line-height: 0.95;
-      font-variant-numeric: tabular-nums;
-      padding: 2px 4px;
-      border-radius: 6px;
     }
-
-    /* Animación de resalte cuando se suman +2 o +3 puntos */
-    @keyframes scoreBurst23 {
-      0% {
-        transform: scale(1);
-        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
-        box-shadow: 0 0 0 0 rgba(227, 184, 87, 0);
-      }
-      25% {
-        transform: scale(1.34);
-        text-shadow: 0 0 18px rgba(255, 255, 255, 0.95), 0 0 28px var(--accent, #e3b857);
-        box-shadow: 0 0 22px 6px rgba(255, 255, 255, 0.45);
-      }
-      65% {
-        transform: scale(1.14);
-        text-shadow: 0 0 12px var(--accent, #e3b857);
-        box-shadow: 0 0 12px 2px rgba(227, 184, 87, 0.3);
-      }
-      100% {
-        transform: scale(1);
-        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
-        box-shadow: 0 0 0 0 rgba(227, 184, 87, 0);
-      }
-    }
-
-    .sb-score-num.is-burst {
-      animation: scoreBurst23 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-      color: #ffffff !important;
-      background: rgba(255, 255, 255, 0.14);
-    }
-
-    .sb-clock {
-      display: flex;
-      align-items: center;
-      height: 56px;
-      padding: 0 12px;
-      gap: 8px;
-      border: 1.5px solid var(--accent, #e3b857);
-      border-radius: 0 9px 9px 0;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 20px rgba(0,0,0,0.45);
-    }
-
-    .sb-shot {
-      position: absolute;
-      bottom: -14px;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 1.5px solid var(--accent, #e3b857);
-      border-radius: 5px;
-      font-weight: 800;
-      padding: 0 6px;
-      line-height: 1.25;
-    }
-
-    /* Logo Tiempo Fuera esquina inferior izquierda nivelado al marcador */
-    #tfCornerBrand {
-      position: fixed;
-      left: 36px;
-      bottom: 36px;
-      height: 56px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 25;
-      pointer-events: none;
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
-    }
-    #tfCornerBrand.is-visible {
-      display: flex;
-    }
-    #tfCornerBrand img {
-      max-height: 100%;
+    .brand-logo-halo img {
+      height: 46px;
       width: auto;
-      max-width: 240px;
+      max-width: 120px;
       object-fit: contain;
       display: block;
     }
-
-    #socialBanner {
-      position: fixed;
-      top: 32px;
-      z-index: 30;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 22px;
-      font-weight: 800;
-      color: #fff;
-      background: rgba(14, 16, 22, 0.9);
-      border: 1.5px solid var(--accent, #e3b857);
-      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    .selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 920px;
     }
-    #socialBanner.left { left: 36px; }
-    #socialBanner.right { right: 36px; }
-    #socialBanner.is-shown { display: inline-flex; }
+    .selector-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color 0.2s ease;
+    }
+    .selector-card:hover {
+      border-color: var(--accent);
+    }
+    .selector-card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+    .selector-card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin: 16px 0;
+      text-transform: uppercase;
+    }
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .user-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .scope-tag {
+      color: var(--muted);
+      margin-left: 8px;
+      font-size: 0.78rem;
+    }
   </style>
 </head>
 <body>
-  <div id="liveStage">
-    <div id="tfCornerBrand" class="is-visible">
-      <img id="tfCornerLogoImg" src="./nuevo logo tiempo fuera BLANCO 50.png" alt="Tiempo Fuera">
+  <main class="auth-screen">
+    <div class="brand">
+      <div class="brand-row">
+        <span class="brand-logo-halo">
+          <img src="./logotf.png" alt="Logo Tiempo Fuera">
+        </span>
+        <h1>STUDIO <span>TF 2.0</span></h1>
+      </div>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: 8px;">Gestor de Overlays & Transmisión en Vivo</p>
     </div>
 
-    <div id="socialBanner" class="left">
-      <span id="socialHandle">@tiempofuera_cl</span>
-    </div>
+    <!-- Login -->
+    <section id="login-panel" class="card" style="width: 100%; max-width: 400px;">
+      <button id="google-login-btn" type="button" class="btn" style="width: 100%; background: #ffffff; color: #111111;">
+        Continuar con Google
+      </button>
 
-    <div id="scoreboardRoot">
-      <div id="sbMount"></div>
-    </div>
-  </div>
+      <div class="divider">o con correo y contraseña</div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Correo</label>
+          <input id="login-email" type="email" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" type="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-ghost" style="width: 100%;">Iniciar Sesión</button>
+      </form>
+
+      <div id="login-error" class="error-text"></div>
+    </section>
+
+    <!-- Hub tras login -->
+    <section id="hub-panel" style="display: none; width: 100%; max-width: 920px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+        <div id="session-badge" style="font-size: 0.85rem; color: var(--muted);"></div>
+        <button id="logout-btn" class="btn btn-ghost" style="padding: 7px 14px; font-size: 0.75rem;">Cerrar Sesión</button>
+      </div>
+
+      <div class="selector-grid">
+        <article id="card-studio" class="card selector-card">
+          <div>
+            <h2>Estudio</h2>
+            <p>Configura estilos, encuadres en grilla 16:9 y habilita pestañas para el control.</p>
+          </div>
+          <button class="btn" onclick="location.href='studio.html'">Ir al Estudio</button>
+        </article>
+
+        <article class="card selector-card">
+          <div>
+            <h2>Modo Control</h2>
+            <p>Activa o apaga overlays en vivo, opera marcadores y sincroniza con el estudio.</p>
+          </div>
+          <button class="btn" onclick="location.href='control.html'">Abrir Control</button>
+        </article>
+
+        <article id="card-live" class="card selector-card">
+          <div>
+            <h2>Link Live</h2>
+            <p>Copia la URL pública (sin login) para OBS, vMix o Prism Live Studio.</p>
+          </div>
+          <button id="copy-live-btn" class="btn btn-ghost">Copiar Link Live</button>
+        </article>
+      </div>
+
+      <!-- Gestión de Usuarios de Control (solo para Admin) -->
+      <section id="users-manager" class="card" style="display: none; margin-top: 22px;">
+        <h3 style="font-size: 1rem; margin-bottom: 6px;">Usuarios de Control Autorizados</h3>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 14px;">
+          Agrega correos de operadores (por ejemplo, para controlar un marcador en una competencia puntual).
+        </p>
+
+        <form id="add-user-form" style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <input
+            id="op-email"
+            type="email"
+            required
+            placeholder="operador@correo.cl"
+            style="flex: 1; min-width: 210px; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-app); color: var(--text);"
+          >
+          <select
+            id="op-scope"
+            style="padding: 9px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-app); color: var(--text);"
+          >
+            <option value="all">Todos los módulos habilitados</option>
+            <option value="marcadores">Solo Marcadores</option>
+          </select>
+          <button type="submit" class="btn" style="padding: 9px 16px; font-size: 0.78rem;">Agregar Usuario</button>
+        </form>
+
+        <div id="op-error" class="error-text"></div>
+        <div id="op-list" class="user-list"></div>
+      </section>
+    </section>
+  </main>
 
   <script type="module">
-    import { db, DB_PATH, ref, onValue } from "./js/firebase.js";
+    import {
+      auth,
+      db,
+      DB_PATH,
+      ref,
+      set,
+      remove,
+      onValue,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      loginWithGoogle,
+      signOut,
+      getUserRole,
+      emailToKey
+    } from "./js/firebase.js";
 
-    const DEFAULT_TF_LOGO = "./nuevo logo tiempo fuera BLANCO 50.png";
-    const rootEl = document.getElementById("scoreboardRoot");
-    const mountEl = document.getElementById("sbMount");
-    const brandEl = document.getElementById("tfCornerBrand");
-    const brandImg = document.getElementById("tfCornerLogoImg");
-    const socialEl = document.getElementById("socialBanner");
+    const loginPanel = document.getElementById("login-panel");
+    const hubPanel = document.getElementById("hub-panel");
+    const loginForm = document.getElementById("login-form");
+    const loginError = document.getElementById("login-error");
+    const googleBtn = document.getElementById("google-login-btn");
+    const usersManager = document.getElementById("users-manager");
+    const cardStudio = document.getElementById("card-studio");
+    const cardLive = document.getElementById("card-live");
+    const sessionBadge = document.getElementById("session-badge");
 
-    let prevPts1 = null;
-    let prevPts2 = null;
-    let lastSocialCmdTs = 0;
-
-    function lum(hex) {
-      hex = (hex || "#1c1e24").replace("#", "");
-      if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
-      const r = parseInt(hex.substring(0, 2), 16) || 0;
-      const g = parseInt(hex.substring(2, 4), 16) || 0;
-      const b = parseInt(hex.substring(4, 6), 16) || 0;
-      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("denied") === "1") {
+      loginError.textContent = "Tu cuenta no está autorizada para acceder a Studio TF 2.0.";
     }
 
-    function shade(hex, pct) {
-      hex = (hex || "#1c1e24").replace("#", "");
-      let r = parseInt(hex.substring(0, 2), 16) || 0;
-      let g = parseInt(hex.substring(2, 4), 16) || 0;
-      let b = parseInt(hex.substring(4, 6), 16) || 0;
-      if (pct >= 0) {
-        r = Math.min(255, Math.floor(r + (255 - r) * pct));
-        g = Math.min(255, Math.floor(g + (255 - g) * pct));
-        b = Math.min(255, Math.floor(b + (255 - b) * pct));
-      } else {
-        const f = 1 + pct;
-        r = Math.max(0, Math.floor(r * f));
-        g = Math.max(0, Math.floor(g * f));
-        b = Math.max(0, Math.floor(b * f));
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        loginPanel.style.display = "block";
+        hubPanel.style.display = "none";
+        return;
       }
-      return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
-    }
 
-    function formatPeriodFiba(p) {
-      const n = parseInt(String(p ?? "1").replace(/[^0-9]/g, ""), 10) || 1;
-      return n <= 4 ? `Q${n}` : `OT${n - 4}`;
-    }
+      const role = await getUserRole(user);
+      if (!role) {
+        loginError.textContent = `La cuenta ${user.email} no tiene permisos asignados.`;
+        await signOut(auth);
+        return;
+      }
 
-    function readEffective(mod, field, altKeys = []) {
-      const src = mod?.config?.sources?.[field] || "manual";
-      const bucket = (mod?.feeds && mod.feeds[src]) || {};
-      for (const k of [field, ...altKeys]) {
-        if (bucket[k] !== undefined && bucket[k] !== null && bucket[k] !== "") {
-          return bucket[k];
+      loginPanel.style.display = "none";
+      hubPanel.style.display = "block";
+      sessionBadge.innerHTML = `Sesión: <strong>${user.email}</strong> · Rol: <span style="color: var(--accent); font-weight: 700;">${role.toUpperCase()}</span>`;
+
+      const isAdmin = role === "admin";
+      cardStudio.style.display = isAdmin ? "flex" : "none";
+      cardLive.style.display = isAdmin ? "flex" : "none";
+      usersManager.style.display = isAdmin ? "block" : "none";
+
+      if (isAdmin) {
+        listenControlUsers();
+      }
+    });
+
+    googleBtn.addEventListener("click", async () => {
+      loginError.textContent = "";
+      try {
+        await loginWithGoogle();
+      } catch (err) {
+        loginError.textContent = `Error al iniciar con Google (${err.code || "revisa dominios autorizados"}).`;
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch {
+        loginError.textContent = "No se pudo iniciar sesión. Revisa tus credenciales.";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+
+    document.getElementById("copy-live-btn").addEventListener("click", async (e) => {
+      const url = new URL("live.html", window.location.href).href;
+      await navigator.clipboard.writeText(url);
+      const btn = e.currentTarget;
+      const prev = btn.textContent;
+      btn.textContent = "Link Copiado";
+      btn.style.borderColor = "var(--ok)";
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.style.borderColor = "";
+      }, 1800);
+    });
+
+    function listenControlUsers() {
+      const opList = document.getElementById("op-list");
+      onValue(ref(db, `${DB_PATH}/controlUsers`), (snap) => {
+        opList.innerHTML = "";
+        if (!snap.exists()) {
+          opList.innerHTML = "<p style='color: var(--muted); font-size: 0.82rem;'>No hay usuarios de control agregados aún.</p>";
+          return;
         }
-      }
-      return (mod?.feeds?.manual || {})[field];
-    }
 
-    function triggerBurst(elId) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.classList.remove("is-burst");
-      void el.offsetWidth;
-      el.classList.add("is-burst");
-      setTimeout(() => el.classList.remove("is-burst"), 900);
-    }
-
-    function showSocialToast(network = "ig") {
-      socialEl.textContent = network === "yt" ? "YouTube · @tiempofuera_cl" : "Instagram · @tiempofuera_cl";
-      socialEl.classList.add("is-shown");
-      clearTimeout(showSocialToast._t);
-      showSocialToast._t = setTimeout(() => socialEl.classList.remove("is-shown"), 5500);
-    }
-
-    function render(mod) {
-      const cfg = mod?.config || {};
-      const accent = cfg.accentColor || "#e3b857";
-      document.documentElement.style.setProperty("--accent", accent);
-
-      const showBoard = Boolean(mod?.on);
-      rootEl.classList.toggle("is-visible", showBoard);
-
-      // Logo esquina inferior izquierda nivelado a la altura del marcador
-      const showBrand = cfg.showBrandCorner !== false && showBoard;
-      brandEl.classList.toggle("is-visible", showBrand);
-      brandImg.src = cfg.brandLogoUrl || DEFAULT_TF_LOGO;
-      const scale = Number(cfg.boardScale) || 1.0;
-      brandEl.style.height = `${Math.round(56 * scale)}px`;
-      brandEl.style.bottom = `${Math.max(18, Math.round((cfg.posY ?? 76) * 10.8 - 780))}px`;
-
-      // Posición RRSS
-      socialEl.classList.remove("left", "right");
-      socialEl.classList.add(cfg.socialPosition === "top-right" ? "right" : "left");
-
-      if (mod?.cmd?.action === "social_now" && mod.cmd.ts && mod.cmd.ts !== lastSocialCmdTs) {
-        lastSocialCmdTs = mod.cmd.ts;
-        showSocialToast(mod.cmd.network);
-      }
-
-      const posX = mod?.pos?.x ?? cfg.posX ?? 14;
-      const posY = mod?.pos?.y ?? cfg.posY ?? 76;
-      rootEl.style.left = `${posX}%`;
-      rootEl.style.top = `${posY}%`;
-
-      const pts1 = parseInt(readEffective(mod, "points_1", ["points1", "score_1"]) ?? 0, 10) || 0;
-      const pts2 = parseInt(readEffective(mod, "points_2", ["points2", "score_2"]) ?? 0, 10) || 0;
-      const f1 = parseInt(readEffective(mod, "fouls_1", ["fouls1"]) ?? 0, 10) || 0;
-      const f2 = parseInt(readEffective(mod, "fouls_2", ["fouls2"]) ?? 0, 10) || 0;
-      const timer = readEffective(mod, "timer") ?? "10:00";
-      const period = formatPeriodFiba(readEffective(mod, "period", ["moment"]) ?? 1);
-      const shotClock = readEffective(mod, "shotclock", ["shot_clock", "shot"]) ?? "24";
-
-      const bg1 = cfg.bg1Color || "#1c1e24";
-      const bg2 = cfg.bg2Color || "#1c1e24";
-      const tx1 = cfg.text1Color || "#ffffff";
-      const tx2 = cfg.text2Color || "#ffffff";
-      const scoreBg = cfg.scoreBgColor || "#0c0d10";
-      const scoreTx = cfg.scoreTextColor || "#e3b857";
-      const clockBg = cfg.clockBgColor || "#141519";
-      const clockTx = cfg.clockTextColor || "#ffffff";
-      const periodTx = cfg.periodTextColor || "#e3b857";
-      const foulAct = cfg.foulActiveColor || "#ffe600";
-      const foulBon = cfg.foulBonusColor || "#ff1744";
-      const fontFamily = cfg.fontFamily || "'Barlow Condensed', sans-serif";
-      const teamFontSize = Number(cfg.teamFontSize) || 25;
-      const scoreBoxSize = Number(cfg.scoreBoxSize) || 48;
-      const clockFontSize = Number(cfg.clockFontSize) || 32;
-      const teamLogoSize = Number(cfg.teamLogoSize) || 44;
-      const ligaSize = Number(cfg.ligaSize) || 92;
-
-      const stripe1 = lum(bg1) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
-      const stripe2 = lum(bg2) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
-
-      const renderFouls = (count) => Array.from({ length: 5 }, (_, i) => {
-        const active = i < count;
-        const color = count >= 5 && active ? foulBon : (active ? foulAct : "rgba(0,0,0,0.35)");
-        const border = active ? "1px solid #111" : "1px solid rgba(255,255,255,0.45)";
-        return `<span style="width:16px;height:4px;border-radius:2px;display:inline-block;background:${color};border:${border};"></span>`;
-      }).join("");
-
-      const topBadgeHtml = cfg.topBadgeEnabled
-        ? (cfg.topBadgeType === "image" && cfg.logoTop
-            ? `<div style="position:absolute;top:${cfg.topBadgeOffsetY ?? -24}px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:5;">
-                 <img src="${cfg.logoTop}" style="max-height:${cfg.topBadgeMaxSize || 36}px;max-width:160px;object-fit:contain;display:block;">
-               </div>`
-            : (cfg.topTextValue
-                ? `<div style="position:absolute;top:${cfg.topBadgeOffsetY ?? -24}px;left:50%;transform:translateX(-50%);background:${scoreBg};border:1.5px solid ${accent};border-radius:5px;padding:1px 9px;font-size:${cfg.topBadgeFontSize || 16}px;font-weight:800;color:#fff;white-space:nowrap;z-index:5;">${cfg.topTextValue}</div>`
-                : ""))
-        : "";
-
-      const shotHtml = cfg.showShotClock !== false
-        ? `<div class="sb-shot" style="background:${cfg.shotBgColor || "#141519"};color:${cfg.shotTextColor || "#ff2a2a"};font-size:15px;">${shotClock}</div>`
-        : "";
-
-      mountEl.innerHTML = `
-        <div class="sb-wrap" style="transform:scale(${scale});font-family:${fontFamily};">
-          ${cfg.logoLiga ? `<img src="${cfg.logoLiga}" style="height:${ligaSize}px;margin-right:10px;object-fit:contain;">` : ""}
-          <div class="sb-wing l" style="background:linear-gradient(90deg,${shade(bg1, -0.14)} 0%,${bg1} 45%,${shade(bg1, 0.2)} 100%);">
-            <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(-45deg,${stripe1} 0px,${stripe1} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
-            ${cfg.logo1 ? `<img src="${cfg.logo1}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
-            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
-              <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx1};line-height:1;">${cfg.name1 || "LOCAL"}</span>
-              <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f1)}</div>
+        Object.entries(snap.val()).forEach(([key, info]) => {
+          const row = document.createElement("div");
+          row.className = "user-row";
+          const scopeLabel = info.scope === "marcadores" ? "Solo Marcadores" : "Control General";
+          row.innerHTML = `
+            <div>
+              <strong>${info.email}</strong>
+              <span class="scope-tag">(${scopeLabel})</span>
             </div>
-          </div>
+            <button class="btn btn-ghost" data-del="${key}" style="padding: 4px 10px; font-size: 0.72rem;">Quitar</button>
+          `;
+          opList.appendChild(row);
+        });
 
-          <div class="sb-scores" style="background:linear-gradient(180deg,${shade(scoreBg, 0.14)} 0%,${scoreBg} 55%,${shade(scoreBg, -0.18)} 100%);">
-            ${topBadgeHtml}
-            <span id="livePts1" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
-            <span style="font-size:${Math.round(scoreBoxSize * 0.6)}px;font-weight:800;color:${accent};">-</span>
-            <span id="livePts2" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
-            ${shotHtml}
-          </div>
-
-          <div class="sb-wing r" style="background:linear-gradient(270deg,${shade(bg2, -0.14)} 0%,${bg2} 45%,${shade(bg2, 0.2)} 100%);">
-            <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,${stripe2} 0px,${stripe2} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
-            ${cfg.logo2 ? `<img src="${cfg.logo2}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
-            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
-              <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx2};line-height:1;">${cfg.name2 || "VISITA"}</span>
-              <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f2)}</div>
-            </div>
-          </div>
-
-          <div class="sb-clock" style="background:linear-gradient(180deg,${shade(clockBg, 0.14)} 0%,${clockBg} 55%,${shade(clockBg, -0.16)} 100%);">
-            <span style="font-size:${clockFontSize}px;font-weight:700;color:${clockTx};font-variant-numeric:tabular-nums;">${timer}</span>
-            <span style="font-size:${Math.round(clockFontSize * 0.72)}px;font-weight:800;color:${periodTx};background:rgba(255,255,255,0.08);padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.2);">${period}</span>
-          </div>
-        </div>
-      `;
-
-      if (prevPts1 !== null) {
-        const diff1 = pts1 - prevPts1;
-        if (diff1 === 2 || diff1 === 3) triggerBurst("livePts1");
-      }
-      if (prevPts2 !== null) {
-        const diff2 = pts2 - prevPts2;
-        if (diff2 === 2 || diff2 === 3) triggerBurst("livePts2");
-      }
-      prevPts1 = pts1;
-      prevPts2 = pts2;
+        opList.querySelectorAll("button[data-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            await remove(ref(db, `${DB_PATH}/controlUsers/${btn.dataset.del}`));
+          });
+        });
+      });
     }
 
-    onValue(ref(db, `${DB_PATH}/modules/marcadores`), (snap) => {
-      if (!snap.exists()) return;
-      render(snap.val());
+    document.getElementById("add-user-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const opError = document.getElementById("op-error");
+      opError.textContent = "";
+
+      const email = document.getElementById("op-email").value.trim().toLowerCase();
+      const scope = document.getElementById("op-scope").value;
+      if (!email) return;
+
+      try {
+        const key = emailToKey(email);
+        await set(ref(db, `${DB_PATH}/controlUsers/${key}`), {
+          email,
+          scope,
+          active: true
+        });
+        document.getElementById("op-email").value = "";
+      } catch {
+        opError.textContent = "No se pudo guardar el usuario. Revisa las reglas de Firebase.";
+      }
     });
   </script>
 </body>
 </html>
+
