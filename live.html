@@ -120,38 +120,38 @@
 
     .sb-pts-badge {
       position: absolute;
-      top: -22px;
+      top: -26px;
       left: 50%;
-      transform: translateX(-50%) scale(0.85);
-      background: rgba(12, 13, 16, 0.94);
+      transform: translateX(-50%);
+      background: rgba(12, 13, 16, 0.96);
       border: 1.5px solid var(--accent, #e3b857);
       color: #ffffff;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 800;
-      line-height: 1;
-      padding: 2px 7px;
+      line-height: 1.05;
+      padding: 2px 8px;
       border-radius: 5px;
       opacity: 0;
       pointer-events: none;
       white-space: nowrap;
-      z-index: 10;
+      z-index: 15;
     }
 
     @keyframes ptsTagPop {
       0% {
         opacity: 0;
-        transform: translateX(-50%) translateY(6px) scale(0.8);
+        transform: translateX(-50%) translateY(6px) scale(0.82);
         box-shadow: 0 0 0 rgba(227, 184, 87, 0);
       }
-      20% {
+      18% {
         opacity: 1;
-        transform: translateX(-50%) translateY(-2px) scale(1.12);
-        box-shadow: 0 0 16px var(--accent, #e3b857);
+        transform: translateX(-50%) translateY(-2px) scale(1.16);
+        box-shadow: 0 0 18px var(--accent, #e3b857), 0 0 8px rgba(255, 255, 255, 0.75);
       }
       75% {
         opacity: 1;
-        transform: translateX(-50%) translateY(-4px) scale(1);
-        box-shadow: 0 0 10px rgba(227, 184, 87, 0.5);
+        transform: translateX(-50%) translateY(-4px) scale(1.02);
+        box-shadow: 0 0 14px var(--accent, #e3b857);
       }
       100% {
         opacity: 0;
@@ -161,7 +161,7 @@
     }
 
     .sb-pts-badge.is-shown {
-      animation: ptsTagPop 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: ptsTagPop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes scoreBurst23 {
@@ -188,7 +188,7 @@
     }
 
     .sb-score-num.is-burst {
-      animation: scoreBurst23 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: scoreBurst23 0.9s cubic-bezier(0.22, 1, 0.36, 1);
       color: #ffffff !important;
       background: rgba(255, 255, 255, 0.14);
     }
@@ -320,6 +320,9 @@
     let prevPts2 = null;
     let lastSocialCmdTs = 0;
 
+    let activeBurst1 = { diff: 0, expiresAt: 0, timerId: null };
+    let activeBurst2 = { diff: 0, expiresAt: 0, timerId: null };
+
     let loopTimerId = null;
     let currentLoopIntervalSec = 0;
     let loopNetworkIndex = 0;
@@ -414,22 +417,17 @@
       return (mod?.feeds?.manual || {})[field];
     }
 
-    function triggerBurstAndTag(numId, tagId, diff) {
-      const el = document.getElementById(numId);
-      const tag = document.getElementById(tagId);
-      if (el) {
-        el.classList.remove("is-burst");
-        void el.offsetWidth;
-        el.classList.add("is-burst");
-        setTimeout(() => el.classList.remove("is-burst"), 900);
-      }
-      if (tag) {
-        tag.textContent = `+${diff}`;
-        tag.classList.remove("is-shown");
-        void tag.offsetWidth;
-        tag.classList.add("is-shown");
-        setTimeout(() => tag.classList.remove("is-shown"), 1300);
-      }
+    function startTeamBurst(teamIdx, diff) {
+      const state = teamIdx === 1 ? activeBurst1 : activeBurst2;
+      if (state.timerId) clearTimeout(state.timerId);
+      state.diff = diff;
+      state.expiresAt = Date.now() + 1400;
+      state.timerId = setTimeout(() => {
+        state.diff = 0;
+        state.expiresAt = 0;
+        state.timerId = null;
+        if (latestFirebaseMod) render(latestFirebaseMod);
+      }, 1400);
     }
 
     function applySocialText(network) {
@@ -520,6 +518,29 @@
       const rawShot = readEffective(mod, "shotclock", ["shot_clock", "shot", "Shot Clock", "shot clock", "24s"]);
       const shotClock = (rawShot !== undefined && rawShot !== null && String(rawShot).trim() !== "") ? String(rawShot).trim() : "24";
 
+      if (prevPts1 !== null && pts1 > prevPts1) {
+        const diff1 = pts1 - prevPts1;
+        if (diff1 === 2 || diff1 === 3) {
+          startTeamBurst(1, diff1);
+        } else if (diff1 === 1 && activeBurst1.diff > 0 && activeBurst1.diff < 3 && Date.now() < activeBurst1.expiresAt) {
+          startTeamBurst(1, activeBurst1.diff + 1);
+        }
+      }
+      if (prevPts2 !== null && pts2 > prevPts2) {
+        const diff2 = pts2 - prevPts2;
+        if (diff2 === 2 || diff2 === 3) {
+          startTeamBurst(2, diff2);
+        } else if (diff2 === 1 && activeBurst2.diff > 0 && activeBurst2.diff < 3 && Date.now() < activeBurst2.expiresAt) {
+          startTeamBurst(2, activeBurst2.diff + 1);
+        }
+      }
+      prevPts1 = pts1;
+      prevPts2 = pts2;
+
+      const now = Date.now();
+      const b1Active = activeBurst1.diff > 0 && now < activeBurst1.expiresAt;
+      const b2Active = activeBurst2.diff > 0 && now < activeBurst2.expiresAt;
+
       const bg1 = cfg.bg1Color || "#1c1e24";
       const bg2 = cfg.bg2Color || "#1c1e24";
       const tx1 = cfg.text1Color || "#ffffff";
@@ -577,13 +598,13 @@
           <div class="sb-scores" style="background:linear-gradient(180deg,${shade(scoreBg, 0.14)} 0%,${scoreBg} 55%,${shade(scoreBg, -0.18)} 100%);">
             ${topBadgeHtml}
             <div class="sb-score-slot">
-              <span id="liveTag1" class="sb-pts-badge"></span>
-              <span id="livePts1" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
+              <span id="liveTag1" class="sb-pts-badge ${b1Active ? "is-shown" : ""}">${b1Active ? `+${activeBurst1.diff}` : ""}</span>
+              <span id="livePts1" class="sb-score-num ${b1Active ? "is-burst" : ""}" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
             </div>
             <span style="font-size:${Math.round(scoreBoxSize * 0.6)}px;font-weight:800;color:${accent};">-</span>
             <div class="sb-score-slot">
-              <span id="liveTag2" class="sb-pts-badge"></span>
-              <span id="livePts2" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
+              <span id="liveTag2" class="sb-pts-badge ${b2Active ? "is-shown" : ""}">${b2Active ? `+${activeBurst2.diff}` : ""}</span>
+              <span id="livePts2" class="sb-score-num ${b2Active ? "is-burst" : ""}" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
             </div>
             ${shotHtml}
           </div>
@@ -605,17 +626,6 @@
       `;
 
       equalizeTeamWings();
-
-      if (prevPts1 !== null) {
-        const diff1 = pts1 - prevPts1;
-        if (diff1 === 2 || diff1 === 3) triggerBurstAndTag("livePts1", "liveTag1", diff1);
-      }
-      if (prevPts2 !== null) {
-        const diff2 = pts2 - prevPts2;
-        if (diff2 === 2 || diff2 === 3) triggerBurstAndTag("livePts2", "liveTag2", diff2);
-      }
-      prevPts1 = pts1;
-      prevPts2 = pts2;
     }
 
     onValue(ref(db, `${DB_PATH}/modules/marcadores`), (snap) => {
