@@ -1,3 +1,4 @@
+// js/canvas.js
 import { db, DB_PATH, ref, update, get } from "./firebase.js";
 
 const SNAP_TARGETS = [0, 5, 25, 33.33, 50, 66.67, 75, 95, 100];
@@ -87,7 +88,6 @@ export function mountDragCanvas(stageId = "stage", options = {}) {
       let xPct = (nextLeftPx / rect.width) * 100;
       let yPct = (nextTopPx / rect.height) * 100;
 
-      // Rango amplio para permitir desbordes/nombres largos sin quedar atrapado
       xPct = Math.max(-25, Math.min(115, xPct));
       yPct = Math.max(-20, Math.min(110, yPct));
 
