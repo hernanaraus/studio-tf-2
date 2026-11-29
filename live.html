@@ -218,7 +218,7 @@
 
     #tfCornerBrand {
       position: absolute;
-      left: 36px;
+      right: 36px;
       top: 84%;
       display: none;
       align-items: center;
@@ -230,9 +230,9 @@
       display: flex;
     }
     #tfCornerBrand img {
-      height: 106px;
+      height: 116px;
       width: auto;
-      max-width: 300px;
+      max-width: 340px;
       object-fit: contain;
       display: block;
     }
@@ -459,7 +459,7 @@
       rootEl.classList.toggle("is-visible", showBoard);
 
       const ligaSize = Number(cfg.ligaSize) || 92;
-      const tfLogoHeight = Math.round(ligaSize * 1.15);
+      const tfLogoHeight = Math.round(ligaSize * 1.15 * 1.10);
 
       const hasCustomPos = Boolean(mod.pos && typeof mod.pos.x === "number" && typeof mod.pos.y === "number");
       if (hasCustomPos) {
