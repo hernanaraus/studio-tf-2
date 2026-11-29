@@ -8,17 +8,27 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 1920px;
-      height: 1080px;
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
       background: transparent;
       user-select: none;
     }
 
-    #liveStage {
+    #viewportRoot {
       position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #liveStage {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 1920px;
       height: 1080px;
+      transform-origin: top left;
       overflow: hidden;
     }
 
@@ -88,7 +98,6 @@
       border-radius: 6px;
     }
 
-    /* Animación de resalte cuando se suman +2 o +3 puntos */
     @keyframes scoreBurst23 {
       0% {
         transform: scale(1);
@@ -141,38 +150,36 @@
       line-height: 1.25;
     }
 
-    /* Logo Tiempo Fuera esquina inferior izquierda nivelado al marcador */
+    /* Logo Tiempo Fuera esquina inferior izquierda: mismo tamaño que logo competencia y nivelado al marcador */
     #tfCornerBrand {
-      position: fixed;
+      position: absolute;
       left: 36px;
-      bottom: 36px;
-      height: 56px;
+      top: 76%;
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 25;
       pointer-events: none;
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
     }
     #tfCornerBrand.is-visible {
       display: flex;
     }
     #tfCornerBrand img {
-      max-height: 100%;
+      height: 92px;
       width: auto;
-      max-width: 240px;
+      max-width: 260px;
       object-fit: contain;
       display: block;
     }
 
     #socialBanner {
-      position: fixed;
+      position: absolute;
       top: 32px;
       z-index: 30;
       display: none;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
+      gap: 10px;
+      padding: 7px 15px;
       border-radius: 8px;
       font-family: 'Barlow Condensed', sans-serif;
       font-size: 22px;
@@ -185,20 +192,36 @@
     #socialBanner.left { left: 36px; }
     #socialBanner.right { right: 36px; }
     #socialBanner.is-shown { display: inline-flex; }
+    #socialBanner .sb-net-icon {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #socialBanner .sb-net-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
   </style>
 </head>
 <body>
-  <div id="liveStage">
-    <div id="tfCornerBrand" class="is-visible">
-      <img id="tfCornerLogoImg" src="./nuevo logo tiempo fuera BLANCO 50.png" alt="Tiempo Fuera">
-    </div>
+  <div id="viewportRoot">
+    <div id="liveStage">
+      <div id="tfCornerBrand">
+        <img id="tfCornerLogoImg" src="./nuevo logo tiempo fuera BLANCO 50.png" alt="Tiempo Fuera">
+      </div>
 
-    <div id="socialBanner" class="left">
-      <span id="socialHandle">@tiempofuera_cl</span>
-    </div>
+      <div id="socialBanner" class="left">
+        <span id="socialIcon" class="sb-net-icon"></span>
+        <span id="socialHandle">@tiempofuera_cl</span>
+      </div>
 
-    <div id="scoreboardRoot">
-      <div id="sbMount"></div>
+      <div id="scoreboardRoot">
+        <div id="sbMount"></div>
+      </div>
     </div>
   </div>
 
@@ -206,15 +229,37 @@
     import { db, DB_PATH, ref, onValue } from "./js/firebase.js";
 
     const DEFAULT_TF_LOGO = "./nuevo logo tiempo fuera BLANCO 50.png";
+    const liveStage = document.getElementById("liveStage");
     const rootEl = document.getElementById("scoreboardRoot");
     const mountEl = document.getElementById("sbMount");
     const brandEl = document.getElementById("tfCornerBrand");
     const brandImg = document.getElementById("tfCornerLogoImg");
     const socialEl = document.getElementById("socialBanner");
+    const socialIconEl = document.getElementById("socialIcon");
+    const socialHandleEl = document.getElementById("socialHandle");
+
+    const SOCIAL_ICONS = {
+      ig: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#ff5e99;"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none"/></svg>`,
+      yt: `<svg viewBox="0 0 24 24" fill="currentColor" style="color:#ff2e2e;"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29.4 29.4 0 0 0 2 12a29.4 29.4 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29.4 29.4 0 0 0 22 12a29.4 29.4 0 0 0-.4-4.8zM10 15.2V8.8l5.4 3.2-5.4 3.2z"/></svg>`
+    };
 
     let prevPts1 = null;
     let prevPts2 = null;
     let lastSocialCmdTs = 0;
+
+    let loopTimerId = null;
+    let currentLoopIntervalSec = 0;
+    let loopNetworkIndex = 0;
+    const networks = ["ig", "yt"];
+
+    function fit1920x1080() {
+      const vw = window.innerWidth || 1920;
+      const vh = window.innerHeight || 1080;
+      const scale = Math.min(vw / 1920, vh / 1080);
+      liveStage.style.transform = `scale(${scale})`;
+    }
+    fit1920x1080();
+    window.addEventListener("resize", fit1920x1080);
 
     function lum(hex) {
       hex = (hex || "#1c1e24").replace("#", "");
@@ -268,11 +313,37 @@
       setTimeout(() => el.classList.remove("is-burst"), 900);
     }
 
-    function showSocialToast(network = "ig") {
-      socialEl.textContent = network === "yt" ? "YouTube · @tiempofuera_cl" : "Instagram · @tiempofuera_cl";
+    function applySocialText(network) {
+      const isYt = network === "yt";
+      socialIconEl.innerHTML = isYt ? SOCIAL_ICONS.yt : SOCIAL_ICONS.ig;
+      socialHandleEl.textContent = isYt
+        ? "YouTube · @tiempofuera_cl"
+        : "Instagram · @tiempofuera_cl";
       socialEl.classList.add("is-shown");
-      clearTimeout(showSocialToast._t);
-      showSocialToast._t = setTimeout(() => socialEl.classList.remove("is-shown"), 5500);
+    }
+
+    function configureSocialLoop(enabled, intervalSec) {
+      const sec = Math.max(20, Number(intervalSec) || 150);
+      if (!enabled) {
+        if (loopTimerId) {
+          clearInterval(loopTimerId);
+          loopTimerId = null;
+        }
+        currentLoopIntervalSec = 0;
+        socialEl.classList.remove("is-shown");
+        return;
+      }
+
+      applySocialText(networks[loopNetworkIndex % networks.length]);
+
+      if (loopTimerId && currentLoopIntervalSec === sec) return;
+      if (loopTimerId) clearInterval(loopTimerId);
+      currentLoopIntervalSec = sec;
+
+      loopTimerId = setInterval(() => {
+        loopNetworkIndex = (loopNetworkIndex + 1) % networks.length;
+        applySocialText(networks[loopNetworkIndex]);
+      }, sec * 1000);
     }
 
     function render(mod) {
@@ -283,27 +354,32 @@
       const showBoard = Boolean(mod?.on);
       rootEl.classList.toggle("is-visible", showBoard);
 
-      // Logo esquina inferior izquierda nivelado a la altura del marcador
+      const ligaSize = Number(cfg.ligaSize) || 92;
+      const posX = mod?.pos?.x ?? cfg.posX ?? 14;
+      const posY = mod?.pos?.y ?? cfg.posY ?? 76;
+      const scale = Number(cfg.boardScale) || 1.0;
+
+      rootEl.style.left = `${posX}%`;
+      rootEl.style.top = `${posY}%`;
+
+      // Logo TF esquina inferior izquierda: mismo tamaño que el logo de competencia y nivelado al marcador
       const showBrand = cfg.showBrandCorner !== false && showBoard;
       brandEl.classList.toggle("is-visible", showBrand);
+      brandEl.style.top = `${posY}%`;
       brandImg.src = cfg.brandLogoUrl || DEFAULT_TF_LOGO;
-      const scale = Number(cfg.boardScale) || 1.0;
-      brandEl.style.height = `${Math.round(56 * scale)}px`;
-      brandEl.style.bottom = `${Math.max(18, Math.round((cfg.posY ?? 76) * 10.8 - 780))}px`;
+      brandImg.style.height = `${ligaSize}px`;
 
-      // Posición RRSS
+      // RRSS en bucle según configuración del estudio
       socialEl.classList.remove("left", "right");
       socialEl.classList.add(cfg.socialPosition === "top-right" ? "right" : "left");
 
       if (mod?.cmd?.action === "social_now" && mod.cmd.ts && mod.cmd.ts !== lastSocialCmdTs) {
         lastSocialCmdTs = mod.cmd.ts;
-        showSocialToast(mod.cmd.network);
+        loopNetworkIndex = mod.cmd.network === "yt" ? 1 : 0;
+        applySocialText(mod.cmd.network);
+      } else {
+        configureSocialLoop(cfg.socialAutoEnabled !== false, cfg.socialIntervalSec);
       }
-
-      const posX = mod?.pos?.x ?? cfg.posX ?? 14;
-      const posY = mod?.pos?.y ?? cfg.posY ?? 76;
-      rootEl.style.left = `${posX}%`;
-      rootEl.style.top = `${posY}%`;
 
       const pts1 = parseInt(readEffective(mod, "points_1", ["points1", "score_1"]) ?? 0, 10) || 0;
       const pts2 = parseInt(readEffective(mod, "points_2", ["points2", "score_2"]) ?? 0, 10) || 0;
@@ -329,7 +405,6 @@
       const scoreBoxSize = Number(cfg.scoreBoxSize) || 48;
       const clockFontSize = Number(cfg.clockFontSize) || 32;
       const teamLogoSize = Number(cfg.teamLogoSize) || 44;
-      const ligaSize = Number(cfg.ligaSize) || 92;
 
       const stripe1 = lum(bg1) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
       const stripe2 = lum(bg2) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
