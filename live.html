@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=1920, height=1080">
-  <title>Live Marcador — Studio TF 2.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live — Studio TF 2.0</title>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Chakra+Petch:wght@600;700&family=Oswald:wght@600;700&family=Rajdhani:wght@600;700&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,408 +12,209 @@
       height: 1080px;
       overflow: hidden;
       background: transparent;
-      color: #ffffff;
+      user-select: none;
     }
 
-    .broadcast-root {
+    #liveStage {
       position: relative;
       width: 1920px;
       height: 1080px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .broadcast-root.is-visible {
-      opacity: 1;
+      overflow: hidden;
     }
 
-    .sb-anchor {
+    #scoreboardRoot {
       position: absolute;
       left: 14%;
       top: 76%;
-      transform-origin: top left;
+      display: none;
+      align-items: center;
+      z-index: 20;
+      font-family: 'Barlow Condensed', sans-serif;
+    }
+    #scoreboardRoot.is-visible {
+      display: inline-flex;
     }
 
     .sb-wrap {
       display: inline-flex;
       align-items: center;
-      font-family: 'Barlow Condensed', sans-serif;
-      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65));
-    }
-
-    .sb-liga-logo {
-      object-fit: contain;
-      margin-right: 12px;
-      flex-shrink: 0;
-      display: none;
-    }
-    .sb-liga-logo.has-img {
-      display: block;
+      transform-origin: top left;
     }
 
     .sb-wing {
       position: relative;
       display: flex;
       align-items: center;
-      height: 68px;
-      min-width: 220px;
-      padding: 0 16px;
-      gap: 10px;
+      height: 56px;
+      min-width: 175px;
+      padding: 0 12px;
+      gap: 8px;
       overflow: hidden;
-      border-top: 2px solid var(--sb-accent, #e3b857);
-      border-bottom: 2.5px solid var(--sb-accent, #e3b857);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      border-top: 1.5px solid var(--accent, #e3b857);
+      border-bottom: 2px solid var(--accent, #e3b857);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 20px rgba(0,0,0,0.45);
     }
-
-    .sb-wing.home {
-      border-left: 2px solid var(--sb-accent, #e3b857);
-      border-radius: 10px 0 0 10px;
+    .sb-wing.l {
+      border-left: 1.5px solid var(--accent, #e3b857);
+      border-radius: 9px 0 0 9px;
     }
-    .sb-wing.home::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: repeating-linear-gradient(
-        -45deg,
-        var(--sb-stripe-1, rgba(255, 255, 255, 0.05)) 0px,
-        var(--sb-stripe-1, rgba(255, 255, 255, 0.05)) 2px,
-        transparent 2px,
-        transparent 6px
-      );
-      pointer-events: none;
-    }
-
-    .sb-wing.away {
+    .sb-wing.r {
       flex-direction: row-reverse;
       border-radius: 0;
     }
-    .sb-wing.away::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: repeating-linear-gradient(
-        45deg,
-        var(--sb-stripe-2, rgba(255, 255, 255, 0.05)) 0px,
-        var(--sb-stripe-2, rgba(255, 255, 255, 0.05)) 2px,
-        transparent 2px,
-        transparent 6px
-      );
-      pointer-events: none;
-    }
 
-    .sb-team-logo {
-      object-fit: contain;
+    .sb-scores {
       position: relative;
+      display: flex;
+      align-items: center;
+      height: 64px;
+      padding: 0 12px;
+      gap: 6px;
+      border: 2px solid var(--accent, #e3b857);
+      border-radius: 8px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px rgba(0,0,0,0.55);
       z-index: 2;
-      flex-shrink: 0;
-      display: none;
-    }
-    .sb-team-logo.has-img {
-      display: block;
-    }
-
-    .sb-team-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      flex: 1;
-      min-width: 0;
-      position: relative;
-      z-index: 2;
-    }
-
-    .sb-team-name {
-      font-weight: 800;
-      text-transform: uppercase;
-      line-height: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-
-    .sb-fouls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 6px;
-    }
-    .sb-foul-bar {
-      width: 18px;
-      height: 5px;
-      border-radius: 2px;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      transition: background 0.12s ease, border-color 0.12s ease;
-    }
-
-    .sb-scores-box {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 78px;
-      padding: 0 16px;
-      gap: 8px;
-      border: 2px solid var(--sb-accent, #e3b857);
-      border-radius: 9px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      z-index: 3;
-      flex-shrink: 0;
-    }
-
-    .sb-top-badge {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-      z-index: 5;
-      pointer-events: none;
-      display: none;
-    }
-    .sb-top-badge.text-mode {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px 11px;
-      border-radius: 6px;
-      font-weight: 800;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-    }
-    .sb-top-badge.img-mode {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .sb-top-badge.img-mode img {
-      object-fit: contain;
-      display: block;
     }
 
     .sb-score-num {
-      font-weight: 800;
-      line-height: 0.95;
-      font-variant-numeric: tabular-nums;
-    }
-    .sb-score-sep {
-      font-weight: 800;
-      line-height: 0.95;
-    }
-
-    .sb-clock-box {
-      display: flex;
-      align-items: center;
-      height: 68px;
-      padding: 0 16px;
-      gap: 10px;
-      border: 2px solid var(--sb-accent, #e3b857);
-      border-radius: 0 10px 10px 0;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      flex-shrink: 0;
-    }
-
-    .sb-clock-text {
-      font-weight: 700;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sb-period-pill {
-      font-weight: 800;
-      line-height: 1;
-      padding: 4px 9px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      text-transform: uppercase;
-    }
-
-    .social-anchor {
-      position: absolute;
-      top: 32px;
-      left: 36px;
-      transform-origin: top left;
-      z-index: 20;
-      pointer-events: none;
-    }
-    .social-anchor.right {
-      left: auto;
-      right: 36px;
-      transform-origin: top right;
-    }
-
-    .social-bug {
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      background: var(--rrss-bg, rgba(14, 16, 22, 0.94));
-      border: 2px solid var(--rrss-accent, var(--sb-accent, #e3b857));
-      border-radius: 10px;
-      padding: 7px 14px;
-      font-family: 'Barlow Condensed', sans-serif;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-      opacity: 0;
-      transform: translateY(-10px);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-    .social-bug.is-shown {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .social-subscribe-pill {
-      position: absolute;
-      top: -11px;
-      right: 10px;
-      background: #ff0000;
-      color: #ffffff;
-      border: 1.5px solid var(--rrss-accent, var(--sb-accent, #e3b857));
-      border-radius: 5px;
-      padding: 1px 7px;
-      font-size: 11px;
+      justify-content: center;
       font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      line-height: 1.15;
-      display: none;
-    }
-    .social-bug.is-yt .social-subscribe-pill {
-      display: inline-block;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 4px;
+      border-radius: 6px;
     }
 
-    .social-icon-wrap {
-      width: 24px;
-      height: 24px;
-      display: inline-flex;
+    /* Animación de resalte cuando se suman +2 o +3 puntos */
+    @keyframes scoreBurst23 {
+      0% {
+        transform: scale(1);
+        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+        box-shadow: 0 0 0 0 rgba(227, 184, 87, 0);
+      }
+      25% {
+        transform: scale(1.34);
+        text-shadow: 0 0 18px rgba(255, 255, 255, 0.95), 0 0 28px var(--accent, #e3b857);
+        box-shadow: 0 0 22px 6px rgba(255, 255, 255, 0.45);
+      }
+      65% {
+        transform: scale(1.14);
+        text-shadow: 0 0 12px var(--accent, #e3b857);
+        box-shadow: 0 0 12px 2px rgba(227, 184, 87, 0.3);
+      }
+      100% {
+        transform: scale(1);
+        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+        box-shadow: 0 0 0 0 rgba(227, 184, 87, 0);
+      }
+    }
+
+    .sb-score-num.is-burst {
+      animation: scoreBurst23 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      color: #ffffff !important;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .sb-clock {
+      display: flex;
+      align-items: center;
+      height: 56px;
+      padding: 0 12px;
+      gap: 8px;
+      border: 1.5px solid var(--accent, #e3b857);
+      border-radius: 0 9px 9px 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 20px rgba(0,0,0,0.45);
+    }
+
+    .sb-shot {
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 1.5px solid var(--accent, #e3b857);
+      border-radius: 5px;
+      font-weight: 800;
+      padding: 0 6px;
+      line-height: 1.25;
+    }
+
+    /* Logo Tiempo Fuera esquina inferior izquierda nivelado al marcador */
+    #tfCornerBrand {
+      position: fixed;
+      left: 36px;
+      bottom: 36px;
+      height: 56px;
+      display: none;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      z-index: 25;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
     }
-    .social-icon-wrap svg {
-      width: 22px;
-      height: 22px;
+    #tfCornerBrand.is-visible {
+      display: flex;
+    }
+    #tfCornerBrand img {
+      max-height: 100%;
+      width: auto;
+      max-width: 240px;
+      object-fit: contain;
       display: block;
     }
 
-    .social-handle {
-      font-size: 23px;
+    #socialBanner {
+      position: fixed;
+      top: 32px;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22px;
       font-weight: 800;
-      color: #ffffff;
-      line-height: 1;
-      white-space: nowrap;
+      color: #fff;
+      background: rgba(14, 16, 22, 0.9);
+      border: 1.5px solid var(--accent, #e3b857);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     }
+    #socialBanner.left { left: 36px; }
+    #socialBanner.right { right: 36px; }
+    #socialBanner.is-shown { display: inline-flex; }
   </style>
 </head>
 <body>
-  <div class="broadcast-root" id="broadcastRoot">
-    <div class="sb-anchor" id="sbAnchor">
-      <div class="sb-wrap" id="sbWrap">
-        <img class="sb-liga-logo" id="sbLigaLogo" alt="">
-
-        <div class="sb-wing home" id="homeWing">
-          <img class="sb-team-logo" id="homeLogo" alt="">
-          <div class="sb-team-col">
-            <span class="sb-team-name" id="homeName">LOCAL</span>
-            <div class="sb-fouls" id="homeFouls">
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="sb-scores-box" id="scoresBox">
-          <div class="sb-top-badge" id="topBadge"></div>
-          <span class="sb-score-num" id="homeScore">0</span>
-          <span class="sb-score-sep" id="scoreSep">-</span>
-          <span class="sb-score-num" id="awayScore">0</span>
-        </div>
-
-        <div class="sb-wing away" id="awayWing">
-          <img class="sb-team-logo" id="awayLogo" alt="">
-          <div class="sb-team-col">
-            <span class="sb-team-name" id="awayName">VISITA</span>
-            <div class="sb-fouls" id="awayFouls">
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-              <span class="sb-foul-bar"></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="sb-clock-box" id="clockBox">
-          <span class="sb-clock-text" id="clockText">10:00</span>
-          <span class="sb-period-pill" id="periodPill">Q1</span>
-        </div>
-      </div>
+  <div id="liveStage">
+    <div id="tfCornerBrand" class="is-visible">
+      <img id="tfCornerLogoImg" src="./nuevo logo tiempo fuera BLANCO 50.png" alt="Tiempo Fuera">
     </div>
 
-    <div class="social-anchor" id="socialAnchor">
-      <div class="social-bug" id="socialBug">
-        <span class="social-subscribe-pill" id="socialSubBadge">SUSCRÍBETE</span>
-        <span class="social-icon-wrap" id="socialIcon"></span>
-        <span class="social-handle" id="socialHandle">@tiempofuera_cl</span>
-      </div>
+    <div id="socialBanner" class="left">
+      <span id="socialHandle">@tiempofuera_cl</span>
+    </div>
+
+    <div id="scoreboardRoot">
+      <div id="sbMount"></div>
     </div>
   </div>
 
   <script type="module">
     import { db, DB_PATH, ref, onValue } from "./js/firebase.js";
-    import mqtt from "https://esm.sh/mqtt@5.10.1";
 
-    const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
-    const CANAL_BASE = "tiempofuera/marcador/tf_canal_secreto_9981";
+    const DEFAULT_TF_LOGO = "./nuevo logo tiempo fuera BLANCO 50.png";
+    const rootEl = document.getElementById("scoreboardRoot");
+    const mountEl = document.getElementById("sbMount");
+    const brandEl = document.getElementById("tfCornerBrand");
+    const brandImg = document.getElementById("tfCornerLogoImg");
+    const socialEl = document.getElementById("socialBanner");
 
-    const IG_SVG = `
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="igGradLive" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#f58529"/>
-            <stop offset="50%" stop-color="#dd2a7b"/>
-            <stop offset="100%" stop-color="#8134af"/>
-          </linearGradient>
-        </defs>
-        <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="url(#igGradLive)" stroke-width="2.2"/>
-        <circle cx="12" cy="12" r="4.2" stroke="url(#igGradLive)" stroke-width="2.2"/>
-        <circle cx="17.4" cy="6.6" r="1.3" fill="url(#igGradLive)"/>
-      </svg>
-    `;
-
-    const YT_SVG = `
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="1.8" y="4.5" width="20.4" height="15" rx="4.2" fill="#FF0000"/>
-        <polygon points="10,8.5 16,12 10,15.5" fill="#FFFFFF"/>
-      </svg>
-    `;
-
-    let scoreSightDirecto = {};
-    let latestMarcadorVal = null;
-    let hideSocialTimer = null;
-    let nextCycleTimer = null;
-    let lastCycleKey = "";
-    let lastManualCmdTs = 0;
-    let currentNet = "ig";
-
-    const wsClient = mqtt.connect(BROKER_URL, { reconnectPeriod: 1000 });
-    wsClient.on("connect", () => {
-      wsClient.subscribe(`${CANAL_BASE}/vivo`);
-    });
-    wsClient.on("message", (topic, message) => {
-      if (topic !== `${CANAL_BASE}/vivo`) return;
-      try {
-        scoreSightDirecto = JSON.parse(message.toString());
-        if (latestMarcadorVal) {
-          renderAll(latestMarcadorVal);
-        }
-      } catch (_) {}
-    });
+    let prevPts1 = null;
+    let prevPts2 = null;
+    let lastSocialCmdTs = 0;
 
     function lum(hex) {
       hex = (hex || "#1c1e24").replace("#", "");
@@ -426,7 +227,6 @@
 
     function shade(hex, pct) {
       hex = (hex || "#1c1e24").replace("#", "");
-      if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
       let r = parseInt(hex.substring(0, 2), 16) || 0;
       let g = parseInt(hex.substring(2, 4), 16) || 0;
       let b = parseInt(hex.substring(4, 6), 16) || 0;
@@ -444,342 +244,168 @@
     }
 
     function formatPeriodFiba(p) {
-      const raw = String(p ?? "1").trim();
-      if (/^OT\d*$/i.test(raw)) return raw.toUpperCase();
-      if (/^Q\d+$/i.test(raw)) return raw.toUpperCase();
-      const n = parseInt(raw.replace(/[^0-9]/g, ""), 10) || 1;
+      const n = parseInt(String(p ?? "1").replace(/[^0-9]/g, ""), 10) || 1;
       return n <= 4 ? `Q${n}` : `OT${n - 4}`;
     }
 
-    function renderFouls(containerId, count, cfg) {
-      const n = Math.max(0, Math.min(5, parseInt(count, 10) || 0));
-      const activeColor = cfg.foulActiveColor || "#ffe600";
-      const bonusColor = cfg.foulBonusColor || "#ff1744";
-      const bars = document.querySelectorAll(`#${containerId} .sb-foul-bar`);
-      bars.forEach((bar, idx) => {
-        if (idx < n) {
-          const isBonus = idx >= 4 || n >= 5;
-          bar.style.background = isBonus ? bonusColor : activeColor;
-          bar.style.borderColor = "#111";
-        } else {
-          bar.style.background = "rgba(0, 0, 0, 0.35)";
-          bar.style.borderColor = "rgba(255, 255, 255, 0.45)";
-        }
-      });
-    }
-
-    function pickFromBucket(bucket, field, altKeys = []) {
-      if (!bucket || typeof bucket !== "object") return undefined;
+    function readEffective(mod, field, altKeys = []) {
+      const src = mod?.config?.sources?.[field] || "manual";
+      const bucket = (mod?.feeds && mod.feeds[src]) || {};
       for (const k of [field, ...altKeys]) {
-        if (bucket[k] !== undefined && bucket[k] !== null && String(bucket[k]).trim() !== "") {
+        if (bucket[k] !== undefined && bucket[k] !== null && bucket[k] !== "") {
           return bucket[k];
         }
       }
-      return undefined;
+      return (mod?.feeds?.manual || {})[field];
     }
 
-    function readEffective(val, field, altKeys = []) {
-      const src = val.config?.sources?.[field] || "manual";
-      if (src === "scoresight") {
-        const directVal = pickFromBucket(scoreSightDirecto, field, altKeys);
-        if (directVal !== undefined) return directVal;
-        return pickFromBucket(val.feeds?.scoresight, field, altKeys);
-      }
-      if (src === "flexyscore") {
-        const flexVal = pickFromBucket(val.feeds?.flexyscore, field, altKeys);
-        if (flexVal !== undefined) return flexVal;
-      }
-      return pickFromBucket(val.feeds?.manual, field, altKeys);
+    function triggerBurst(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.classList.remove("is-burst");
+      void el.offsetWidth;
+      el.classList.add("is-burst");
+      setTimeout(() => el.classList.remove("is-burst"), 900);
     }
 
-    function syncEqualTeamWings(homeWing, awayWing, homeName, awayName, cfg) {
-      const minWingWidth = Math.max(160, parseInt(cfg.minTeamWingWidth, 10) || 220);
-      const maxWingWidth = Math.max(minWingWidth, parseInt(cfg.maxTeamWingWidth, 10) || 560);
-
-      [homeWing, awayWing].forEach((wing) => {
-        wing.style.width = "auto";
-        wing.style.flex = "0 0 auto";
-      });
-      [homeName, awayName].forEach((el) => {
-        el.style.maxWidth = "none";
-      });
-
-      const homeNatural = Math.ceil(homeWing.getBoundingClientRect().width);
-      const awayNatural = Math.ceil(awayWing.getBoundingClientRect().width);
-      const equalWidth = Math.max(minWingWidth, Math.min(maxWingWidth, homeNatural, awayNatural, Math.max(homeNatural, awayNatural)));
-
-      [homeWing, awayWing].forEach((wing) => {
-        wing.style.width = `${equalWidth}px`;
-        wing.style.flex = `0 0 ${equalWidth}px`;
-      });
-      [homeName, awayName].forEach((el) => {
-        el.style.maxWidth = "100%";
-      });
+    function showSocialToast(network = "ig") {
+      socialEl.textContent = network === "yt" ? "YouTube · @tiempofuera_cl" : "Instagram · @tiempofuera_cl";
+      socialEl.classList.add("is-shown");
+      clearTimeout(showSocialToast._t);
+      showSocialToast._t = setTimeout(() => socialEl.classList.remove("is-shown"), 5500);
     }
 
-    function applySocialStyles(cfg) {
-      const accent = cfg.socialAccentColor || cfg.accentColor || "#e3b857";
-      const bg = cfg.socialBgColor || "rgba(14, 16, 22, 0.94)";
-      const scale = Number(cfg.socialScale) || 1.0;
-      const fontFamily = cfg.fontFamily || "'Barlow Condensed', sans-serif";
-      const isRight = cfg.socialPosition === "top-right";
-
-      const anchor = document.getElementById("socialAnchor");
-      anchor.classList.toggle("right", isRight);
-      if (cfg.socialPosX !== undefined && cfg.socialPosY !== undefined) {
-        anchor.style.left = isRight ? "auto" : `${cfg.socialPosX}%`;
-        anchor.style.right = isRight ? `${Math.max(0, 100 - Number(cfg.socialPosX))}%` : "auto";
-        anchor.style.top = `${cfg.socialPosY}%`;
-      } else {
-        anchor.style.left = isRight ? "auto" : "36px";
-        anchor.style.right = isRight ? "36px" : "auto";
-        anchor.style.top = "32px";
-      }
-      anchor.style.transform = `scale(${scale})`;
-
-      const bug = document.getElementById("socialBug");
-      bug.style.fontFamily = fontFamily;
-      bug.style.setProperty("--rrss-accent", accent);
-      bug.style.setProperty("--rrss-bg", bg);
-      bug.style.borderColor = accent;
-
-      const handleEl = document.getElementById("socialHandle");
-      handleEl.textContent = cfg.socialHandle || "@tiempofuera_cl";
-    }
-
-    function triggerSocial(network, cfg = {}, durationSec = 6.5) {
-      applySocialStyles(cfg);
-      currentNet = network === "yt" ? "yt" : "ig";
-
-      const bug = document.getElementById("socialBug");
-      const iconEl = document.getElementById("socialIcon");
-      const subBadge = document.getElementById("socialSubBadge");
-
-      if (currentNet === "yt") {
-        iconEl.innerHTML = YT_SVG;
-        subBadge.textContent = cfg.socialSubLabel || "SUSCRÍBETE";
-        bug.classList.add("is-yt");
-      } else {
-        iconEl.innerHTML = IG_SVG;
-        bug.classList.remove("is-yt");
-      }
-
-      const visibleSec = Math.max(5, Number(durationSec) || 6.5);
-
-      requestAnimationFrame(() => {
-        bug.classList.add("is-shown");
-      });
-
-      if (hideSocialTimer) clearTimeout(hideSocialTimer);
-      hideSocialTimer = setTimeout(() => {
-        bug.classList.remove("is-shown");
-      }, visibleSec * 1000);
-    }
-
-    function clearSocialTimers() {
-      if (hideSocialTimer) {
-        clearTimeout(hideSocialTimer);
-        hideSocialTimer = null;
-      }
-      if (nextCycleTimer) {
-        clearTimeout(nextCycleTimer);
-        nextCycleTimer = null;
-      }
-    }
-
-    function syncSocialAutomation(val) {
-      const cfg = val.config || {};
-      applySocialStyles(cfg);
-
-      const autoEnabled = cfg.socialAutoEnabled !== false;
-      const durationSec = Math.max(5, Number(cfg.socialDurationSec) || 6.5);
-      const rawIntervalSec = Number(cfg.socialIntervalSec) || 25;
-      const intervalSec = Math.max(durationSec + 2, rawIntervalSec);
-      const isLiveActive = val.enabled !== false && Boolean(val.on);
-
-      const cycleKey = `${isLiveActive}|${autoEnabled}|${intervalSec}|${durationSec}`;
-      if (cycleKey !== lastCycleKey) {
-        lastCycleKey = cycleKey;
-        clearSocialTimers();
-
-        if (isLiveActive && autoEnabled) {
-          const runStep = () => {
-            triggerSocial(currentNet, cfg, durationSec);
-            nextCycleTimer = setTimeout(() => {
-              currentNet = currentNet === "ig" ? "yt" : "ig";
-              runStep();
-            }, intervalSec * 1000);
-          };
-          runStep();
-        } else {
-          document.getElementById("socialBug").classList.remove("is-shown");
-        }
-      }
-
-      if (val.cmd?.action === "social_now" && val.cmd.ts) {
-        const tsNum = Number(val.cmd.ts);
-        if (tsNum > lastManualCmdTs && Date.now() - tsNum < 4000) {
-          lastManualCmdTs = tsNum;
-          currentNet = val.cmd.network === "yt" ? "yt" : "ig";
-          triggerSocial(currentNet, cfg, durationSec);
-        }
-      }
-    }
-
-    function applyStudioStyles(val) {
-      const cfg = val.config || {};
-      const pos = val.pos || {};
-      const posX = pos.x !== undefined ? pos.x : (cfg.posX ?? 14);
-      const posY = pos.y !== undefined ? pos.y : (cfg.posY ?? 76);
-      const scale = Number(cfg.boardScale) || 1.0;
-      const fontFamily = cfg.fontFamily || "'Barlow Condensed', sans-serif";
+    function render(mod) {
+      const cfg = mod?.config || {};
       const accent = cfg.accentColor || "#e3b857";
+      document.documentElement.style.setProperty("--accent", accent);
+
+      const showBoard = Boolean(mod?.on);
+      rootEl.classList.toggle("is-visible", showBoard);
+
+      // Logo esquina inferior izquierda nivelado a la altura del marcador
+      const showBrand = cfg.showBrandCorner !== false && showBoard;
+      brandEl.classList.toggle("is-visible", showBrand);
+      brandImg.src = cfg.brandLogoUrl || DEFAULT_TF_LOGO;
+      const scale = Number(cfg.boardScale) || 1.0;
+      brandEl.style.height = `${Math.round(56 * scale)}px`;
+      brandEl.style.bottom = `${Math.max(18, Math.round((cfg.posY ?? 76) * 10.8 - 780))}px`;
+
+      // Posición RRSS
+      socialEl.classList.remove("left", "right");
+      socialEl.classList.add(cfg.socialPosition === "top-right" ? "right" : "left");
+
+      if (mod?.cmd?.action === "social_now" && mod.cmd.ts && mod.cmd.ts !== lastSocialCmdTs) {
+        lastSocialCmdTs = mod.cmd.ts;
+        showSocialToast(mod.cmd.network);
+      }
+
+      const posX = mod?.pos?.x ?? cfg.posX ?? 14;
+      const posY = mod?.pos?.y ?? cfg.posY ?? 76;
+      rootEl.style.left = `${posX}%`;
+      rootEl.style.top = `${posY}%`;
+
+      const pts1 = parseInt(readEffective(mod, "points_1", ["points1", "score_1"]) ?? 0, 10) || 0;
+      const pts2 = parseInt(readEffective(mod, "points_2", ["points2", "score_2"]) ?? 0, 10) || 0;
+      const f1 = parseInt(readEffective(mod, "fouls_1", ["fouls1"]) ?? 0, 10) || 0;
+      const f2 = parseInt(readEffective(mod, "fouls_2", ["fouls2"]) ?? 0, 10) || 0;
+      const timer = readEffective(mod, "timer") ?? "10:00";
+      const period = formatPeriodFiba(readEffective(mod, "period", ["moment"]) ?? 1);
+      const shotClock = readEffective(mod, "shotclock", ["shot_clock", "shot"]) ?? "24";
 
       const bg1 = cfg.bg1Color || "#1c1e24";
       const bg2 = cfg.bg2Color || "#1c1e24";
+      const tx1 = cfg.text1Color || "#ffffff";
+      const tx2 = cfg.text2Color || "#ffffff";
       const scoreBg = cfg.scoreBgColor || "#0c0d10";
+      const scoreTx = cfg.scoreTextColor || "#e3b857";
       const clockBg = cfg.clockBgColor || "#141519";
+      const clockTx = cfg.clockTextColor || "#ffffff";
+      const periodTx = cfg.periodTextColor || "#e3b857";
+      const foulAct = cfg.foulActiveColor || "#ffe600";
+      const foulBon = cfg.foulBonusColor || "#ff1744";
+      const fontFamily = cfg.fontFamily || "'Barlow Condensed', sans-serif";
+      const teamFontSize = Number(cfg.teamFontSize) || 25;
+      const scoreBoxSize = Number(cfg.scoreBoxSize) || 48;
+      const clockFontSize = Number(cfg.clockFontSize) || 32;
+      const teamLogoSize = Number(cfg.teamLogoSize) || 44;
+      const ligaSize = Number(cfg.ligaSize) || 92;
 
-      const anchor = document.getElementById("sbAnchor");
-      anchor.style.left = `${posX}%`;
-      anchor.style.top = `${posY}%`;
-      anchor.style.transform = `scale(${scale})`;
+      const stripe1 = lum(bg1) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
+      const stripe2 = lum(bg2) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)";
 
-      const wrap = document.getElementById("sbWrap");
-      wrap.style.fontFamily = fontFamily;
-      wrap.style.setProperty("--sb-accent", accent);
-      wrap.style.setProperty("--sb-stripe-1", lum(bg1) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)");
-      wrap.style.setProperty("--sb-stripe-2", lum(bg2) > 0.55 ? "rgba(0,0,0,0.085)" : "rgba(255,255,255,0.05)");
+      const renderFouls = (count) => Array.from({ length: 5 }, (_, i) => {
+        const active = i < count;
+        const color = count >= 5 && active ? foulBon : (active ? foulAct : "rgba(0,0,0,0.35)");
+        const border = active ? "1px solid #111" : "1px solid rgba(255,255,255,0.45)";
+        return `<span style="width:16px;height:4px;border-radius:2px;display:inline-block;background:${color};border:${border};"></span>`;
+      }).join("");
 
-      const homeWing = document.getElementById("homeWing");
-      homeWing.style.background = `linear-gradient(90deg, ${shade(bg1, -0.14)} 0%, ${bg1} 45%, ${shade(bg1, 0.2)} 100%)`;
+      const topBadgeHtml = cfg.topBadgeEnabled
+        ? (cfg.topBadgeType === "image" && cfg.logoTop
+            ? `<div style="position:absolute;top:${cfg.topBadgeOffsetY ?? -24}px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:5;">
+                 <img src="${cfg.logoTop}" style="max-height:${cfg.topBadgeMaxSize || 36}px;max-width:160px;object-fit:contain;display:block;">
+               </div>`
+            : (cfg.topTextValue
+                ? `<div style="position:absolute;top:${cfg.topBadgeOffsetY ?? -24}px;left:50%;transform:translateX(-50%);background:${scoreBg};border:1.5px solid ${accent};border-radius:5px;padding:1px 9px;font-size:${cfg.topBadgeFontSize || 16}px;font-weight:800;color:#fff;white-space:nowrap;z-index:5;">${cfg.topTextValue}</div>`
+                : ""))
+        : "";
 
-      const awayWing = document.getElementById("awayWing");
-      awayWing.style.background = `linear-gradient(270deg, ${shade(bg2, -0.14)} 0%, ${bg2} 45%, ${shade(bg2, 0.2)} 100%)`;
+      const shotHtml = cfg.showShotClock !== false
+        ? `<div class="sb-shot" style="background:${cfg.shotBgColor || "#141519"};color:${cfg.shotTextColor || "#ff2a2a"};font-size:15px;">${shotClock}</div>`
+        : "";
 
-      const scoresBox = document.getElementById("scoresBox");
-      scoresBox.style.background = `linear-gradient(180deg, ${shade(scoreBg, 0.14)} 0%, ${scoreBg} 55%, ${shade(scoreBg, -0.18)} 100%)`;
+      mountEl.innerHTML = `
+        <div class="sb-wrap" style="transform:scale(${scale});font-family:${fontFamily};">
+          ${cfg.logoLiga ? `<img src="${cfg.logoLiga}" style="height:${ligaSize}px;margin-right:10px;object-fit:contain;">` : ""}
+          <div class="sb-wing l" style="background:linear-gradient(90deg,${shade(bg1, -0.14)} 0%,${bg1} 45%,${shade(bg1, 0.2)} 100%);">
+            <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(-45deg,${stripe1} 0px,${stripe1} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
+            ${cfg.logo1 ? `<img src="${cfg.logo1}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
+              <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx1};line-height:1;">${cfg.name1 || "LOCAL"}</span>
+              <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f1)}</div>
+            </div>
+          </div>
 
-      const clockBox = document.getElementById("clockBox");
-      clockBox.style.background = `linear-gradient(180deg, ${shade(clockBg, 0.14)} 0%, ${clockBg} 55%, ${shade(clockBg, -0.16)} 100%)`;
+          <div class="sb-scores" style="background:linear-gradient(180deg,${shade(scoreBg, 0.14)} 0%,${scoreBg} 55%,${shade(scoreBg, -0.18)} 100%);">
+            ${topBadgeHtml}
+            <span id="livePts1" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts1}</span>
+            <span style="font-size:${Math.round(scoreBoxSize * 0.6)}px;font-weight:800;color:${accent};">-</span>
+            <span id="livePts2" class="sb-score-num" style="font-size:${scoreBoxSize}px;color:${scoreTx};">${pts2}</span>
+            ${shotHtml}
+          </div>
 
-      const ligaLogo = document.getElementById("sbLigaLogo");
-      const ligaSize = parseInt(cfg.ligaSize, 10) || 92;
-      if (cfg.logoLiga) {
-        ligaLogo.src = cfg.logoLiga;
-        ligaLogo.style.height = `${ligaSize}px`;
-        ligaLogo.classList.add("has-img");
-      } else {
-        ligaLogo.classList.remove("has-img");
+          <div class="sb-wing r" style="background:linear-gradient(270deg,${shade(bg2, -0.14)} 0%,${bg2} 45%,${shade(bg2, 0.2)} 100%);">
+            <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,${stripe2} 0px,${stripe2} 2px,transparent 2px,transparent 6px);pointer-events:none;"></div>
+            ${cfg.logo2 ? `<img src="${cfg.logo2}" style="height:${teamLogoSize}px;width:${teamLogoSize}px;object-fit:contain;position:relative;z-index:2;">` : ""}
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:2;">
+              <span style="font-size:${teamFontSize}px;font-weight:800;color:${tx2};line-height:1;">${cfg.name2 || "VISITA"}</span>
+              <div style="display:flex;gap:4px;margin-top:5px;">${renderFouls(f2)}</div>
+            </div>
+          </div>
+
+          <div class="sb-clock" style="background:linear-gradient(180deg,${shade(clockBg, 0.14)} 0%,${clockBg} 55%,${shade(clockBg, -0.16)} 100%);">
+            <span style="font-size:${clockFontSize}px;font-weight:700;color:${clockTx};font-variant-numeric:tabular-nums;">${timer}</span>
+            <span style="font-size:${Math.round(clockFontSize * 0.72)}px;font-weight:800;color:${periodTx};background:rgba(255,255,255,0.08);padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.2);">${period}</span>
+          </div>
+        </div>
+      `;
+
+      if (prevPts1 !== null) {
+        const diff1 = pts1 - prevPts1;
+        if (diff1 === 2 || diff1 === 3) triggerBurst("livePts1");
       }
-
-      const teamLogoSize = parseInt(cfg.teamLogoSize, 10) || 44;
-      const homeLogo = document.getElementById("homeLogo");
-      const awayLogo = document.getElementById("awayLogo");
-      if (cfg.logo1) {
-        homeLogo.src = cfg.logo1;
-        homeLogo.style.width = `${teamLogoSize}px`;
-        homeLogo.style.height = `${teamLogoSize}px`;
-        homeLogo.classList.add("has-img");
-      } else {
-        homeLogo.classList.remove("has-img");
+      if (prevPts2 !== null) {
+        const diff2 = pts2 - prevPts2;
+        if (diff2 === 2 || diff2 === 3) triggerBurst("livePts2");
       }
-      if (cfg.logo2) {
-        awayLogo.src = cfg.logo2;
-        awayLogo.style.width = `${teamLogoSize}px`;
-        awayLogo.style.height = `${teamLogoSize}px`;
-        awayLogo.classList.add("has-img");
-      } else {
-        awayLogo.classList.remove("has-img");
-      }
-
-      const teamFontSize = parseInt(cfg.teamFontSize, 10) || 25;
-      const homeName = document.getElementById("homeName");
-      const awayName = document.getElementById("awayName");
-      homeName.textContent = cfg.name1 || "LOCAL";
-      awayName.textContent = cfg.name2 || "VISITA";
-      homeName.style.fontSize = `${teamFontSize}px`;
-      awayName.style.fontSize = `${teamFontSize}px`;
-      homeName.style.color = cfg.text1Color || "#ffffff";
-      awayName.style.color = cfg.text2Color || "#ffffff";
-
-      syncEqualTeamWings(homeWing, awayWing, homeName, awayName, cfg);
-
-      const scoreSize = parseInt(cfg.scoreBoxSize, 10) || 48;
-      const scoreColor = cfg.scoreTextColor || accent;
-      const homeScore = document.getElementById("homeScore");
-      const awayScore = document.getElementById("awayScore");
-      const scoreSep = document.getElementById("scoreSep");
-      homeScore.style.fontSize = `${scoreSize}px`;
-      awayScore.style.fontSize = `${scoreSize}px`;
-      homeScore.style.color = scoreColor;
-      awayScore.style.color = scoreColor;
-      scoreSep.style.fontSize = `${Math.round(scoreSize * 0.6)}px`;
-      scoreSep.style.color = accent;
-
-      const clockSize = parseInt(cfg.clockFontSize, 10) || 32;
-      const clockText = document.getElementById("clockText");
-      const periodPill = document.getElementById("periodPill");
-      clockText.style.fontSize = `${clockSize}px`;
-      clockText.style.color = cfg.clockTextColor || "#ffffff";
-      periodPill.style.fontSize = `${Math.round(clockSize * 0.72)}px`;
-      periodPill.style.color = cfg.periodTextColor || accent;
-
-      const topBadge = document.getElementById("topBadge");
-      topBadge.className = "sb-top-badge";
-      topBadge.innerHTML = "";
-      if (cfg.topBadgeEnabled) {
-        const yOff = parseInt(cfg.topBadgeOffsetY, 10) ?? -24;
-        topBadge.style.top = `${yOff}px`;
-        if (cfg.topBadgeType === "image" && cfg.logoTop) {
-          const maxH = parseInt(cfg.topBadgeMaxSize, 10) || 36;
-          topBadge.classList.add("img-mode");
-          topBadge.innerHTML = `<img src="${cfg.logoTop}" style="max-height:${maxH}px;max-width:170px;" alt="">`;
-        } else if (cfg.topTextValue) {
-          const fSize = parseInt(cfg.topBadgeFontSize, 10) || 16;
-          topBadge.classList.add("text-mode");
-          topBadge.style.background = scoreBg;
-          topBadge.style.border = `1.5px solid ${accent}`;
-          topBadge.style.fontSize = `${fSize}px`;
-          topBadge.textContent = cfg.topTextValue;
-        }
-      }
-
-      const bug = document.getElementById("socialBug");
-      bug.style.setProperty("--sb-accent", accent);
-      document.getElementById("socialAnchor").classList.toggle("right", cfg.socialPosition === "top-right");
-    }
-
-    function renderAll(val) {
-      const root = document.getElementById("broadcastRoot");
-      const isVisible = val.enabled !== false && Boolean(val.on);
-      root.classList.toggle("is-visible", isVisible);
-
-      applyStudioStyles(val);
-
-      const cfg = val.config || {};
-      const pts1 = parseInt(readEffective(val, "points_1", ["points1", "score_1"]) ?? 0, 10) || 0;
-      const pts2 = parseInt(readEffective(val, "points_2", ["points2", "score_2"]) ?? 0, 10) || 0;
-      const f1 = parseInt(readEffective(val, "fouls_1", ["fouls1"]) ?? 0, 10) || 0;
-      const f2 = parseInt(readEffective(val, "fouls_2", ["fouls2"]) ?? 0, 10) || 0;
-      const per = readEffective(val, "period", ["moment"]) ?? 1;
-      const clock = readEffective(val, "timer") ?? "10:00";
-
-      document.getElementById("homeScore").textContent = pts1;
-      document.getElementById("awayScore").textContent = pts2;
-      renderFouls("homeFouls", f1, cfg);
-      renderFouls("awayFouls", f2, cfg);
-
-      document.getElementById("clockText").textContent = clock;
-      document.getElementById("periodPill").textContent = formatPeriodFiba(per);
-
-      syncSocialAutomation(val);
+      prevPts1 = pts1;
+      prevPts2 = pts2;
     }
 
     onValue(ref(db, `${DB_PATH}/modules/marcadores`), (snap) => {
       if (!snap.exists()) return;
-      latestMarcadorVal = snap.val();
-      renderAll(latestMarcadorVal);
+      render(snap.val());
     });
   </script>
 </body>
