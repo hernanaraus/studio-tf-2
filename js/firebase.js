@@ -1,3 +1,4 @@
+// js/firebase.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -33,10 +34,8 @@ const auth = getAuth(app);
 const db = getDatabase(app);
 const googleProvider = new GoogleAuthProvider();
 
-// Nodo raíz limpio en Realtime Database
 export const DB_PATH = "studio_tf_v2";
 
-// Administradores principales del sistema
 export const ADMIN_EMAILS = [
   "hernan.araus@gmail.com",
   "contacto@tiempofuera.cl"
@@ -55,7 +54,6 @@ export async function loginWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
 
-// Verifica si el usuario tiene permiso para usar el sistema ("admin" | "control" | null)
 export async function getUserRole(user) {
   if (!user || !user.email) return null;
   const email = user.email.toLowerCase().trim();
@@ -68,7 +66,6 @@ export async function getUserRole(user) {
   return null;
 }
 
-// Protege rutas privadas y entrega también el rol ("admin" | "control")
 export function requireSession(onReady, options = { requireAdmin: false }) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
