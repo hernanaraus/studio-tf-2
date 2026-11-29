@@ -1,13 +1,8 @@
+// js/flexyscore-api.js
 const FLEXY_DISPATCHER_URL = "https://www.live.flexyscore.net/dirette/in_dispatchers/apidispatcher.php";
 
 let lastSignature = "";
 
-/**
- * Envía actualizaciones de marcador a Flexyscore API Dispatcher.
- * @param {string} liveid - Token de integración de Flexyscore
- * @param {object} payloadData - Campos del marcador (points_1, points_2, fouls_1, fouls_2, moment, timer, etc.)
- * @param {boolean} force - Envía aunque el payload coincida con el último enviado
- */
 export async function pushToFlexyscore(liveid, payloadData = {}, force = false) {
   const token = String(liveid || "").trim();
   if (!token) {
